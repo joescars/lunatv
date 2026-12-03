@@ -77,6 +77,10 @@ Set the server URL in `roku/.env`:
 HDHOMERUN_WEB_URL=http://192.168.1.100:8080
 ```
 
+The Roku must be able to reach this address. Docker Compose publishes the
+server on loopback only by default, so set `LUNATV_BIND_ADDRESS` to the server's
+LAN IP in the root `.env` (see the main README, "Network exposure").
+
 `deploy.sh` embeds this URL into the packaged app. You can also change it at
 runtime from the app (**Options / `*`** on the guide screen, then Settings).
 The value saved to the Roku registry takes precedence over the packaged URL.
@@ -108,6 +112,8 @@ ROKU_IP=192.168.1.50
 ROKU_DEV_PASSWORD=your-developer-mode-password
 HDHOMERUN_WEB_URL=http://192.168.1.100:8080
 ```
+
+(The server must be published on that LAN IP; see step 2.)
 
 Or pass them inline:
 

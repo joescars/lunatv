@@ -34,7 +34,7 @@ Use LAN IP addresses for `HDHOMERUN_HOST` and `RECORD_ENGINE_HOST`; do not use `
 docker compose up -d
 ```
 
-Open `http://<docker-host>:8080`. The container maps `/dev/dri` for Intel QSV and drops the application process to a non-root user while retaining the GPU device groups. The image is amd64-only because of the Jellyfin ffmpeg dependency; use local Node development on ARM.
+Open `http://localhost:8080` on the Docker host. The container maps `/dev/dri` for Intel QSV and drops the application process to a non-root user while retaining the GPU device groups. The image is amd64-only because of the Jellyfin ffmpeg dependency; use local Node development on ARM.
 
 To run the local checkout instead of the published image:
 
@@ -42,7 +42,26 @@ To run the local checkout instead of the published image:
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 ```
 
-The override builds `lunatv:dev`; plain `docker compose up -d` always pulls `ghcr.io/joescars/lunatv:latest`.
+The override builds `lunatv:dev`; plain `docker compose up -d` runs the pinned published image described below.
+
+### Network exposure
+
+Compose publishes port 8080 on **loopback only** (`127.0.0.1`) by default, so only the Docker host can reach LunaTV. Guide and live playback are public by default (`AUTH_PUBLIC_LIVE=1`), and anyone who can reach them can start a tuner and a transcode. To use LunaTV from phones, other computers, or a Roku, publish it on a trusted interface by setting the host's LAN IP in `.env`:
+
+```dotenv
+LUNATV_BIND_ADDRESS=192.168.1.100
+```
+
+Use a DHCP-reserved or static IP: if the address disappears, Docker cannot publish the port and the container fails to start. `LUNATV_BIND_ADDRESS=0.0.0.0` publishes on every host interface. Docker-published ports bypass host firewalls such as ufw and firewalld, so only use `0.0.0.0` behind a network firewall or `DOCKER-USER` iptables rules that restrict the port to your LAN. Do not forward the port to the internet. For remote access, use a VPN or an authenticated reverse proxy and keep the app port bound to loopback. See [Authentication](docs/authentication.md) for the exposure model.
+
+### Published image updates
+
+`docker-compose.yml` pins the image to an immutable digest: `ghcr.io/joescars/lunatv:sha-<commit>@sha256:<digest>`. Compose pulls it only if it is missing and never follows the mutable `latest` tag, so a replaced tag cannot change what you run. To move to a newer build, review the commit, then pin the image the publish workflow built from it (requires `docker buildx` and access to the registry):
+
+```bash
+scripts/pin-image.sh <40-character-commit-sha>
+docker compose up -d
+```
 
 ### NVIDIA GPUs
 
@@ -63,8 +82,7 @@ COMPOSE_FILE=docker-compose.yml:docker-compose.nvidia.yml
 ## Configuration
 
 For built-in login, Roku/API tokens, role permissions, and safe network exposure,
-see [Authentication](docs/authentication.md). The published image may predate
-these changes; use the local development Compose override until its digest is updated.
+see [Authentication](docs/authentication.md).
 
 `HDHOMERUN_HOST` is required. Other settings:
 
@@ -72,6 +90,7 @@ these changes; use the local development Compose override until its digest is up
 |---|---:|---|
 | `HDHOMERUN_PORT` | `80` | HDHomeRun HTTP port. |
 | `PORT` | `8080` | Web server port inside the container. |
+| `LUNATV_BIND_ADDRESS` | `127.0.0.1` | Compose only: host interface that publishes port 8080. Set the host's LAN IP for LAN/Roku access (see [Network exposure](#network-exposure)). |
 | `HW_ACCEL` | `qsv` | Hardware accelerator: `qsv` (Intel Quick Sync) or `nvidia` (NVENC/CUDA). Any other value stops the server at startup. |
 | `STREAM_DECODE_MODE` | `sw` | `sw` decodes on the CPU and preserves browser CEA-608 captions while the GPU still encodes. `hw` (legacy `qsv`) decodes on the GPU to reduce CPU use; both QSV and NVIDIA drop embedded captions in this mode. The source decoder is selected automatically. |
 | `WEBVTT_SIDECAR_MODE` | `off` | Experimental WebVTT caption extraction. |

@@ -1,6 +1,6 @@
 # Authentication and network exposure
 
-LunaTV defaults to `AUTH_MODE=session`. Guide pages, live viewing, and `/stream/*` playback remain public for older Roku clients; admin pages, recording access, and mutations require authentication. Anyone who can reach a public live endpoint can start a tuner/transcode, so keep the server on a trusted LAN, behind a VPN, or behind an authenticated reverse proxy. Set `AUTH_PUBLIC_LIVE=0` to require a login or bearer token for live access too. `/healthz` is public; `/stream/metrics` requires admin access.
+LunaTV defaults to `AUTH_MODE=session`. Guide pages, live viewing, and `/stream/*` playback remain public for older Roku clients; admin pages, recording access, and mutations require authentication. Anyone who can reach a public live endpoint can start a tuner/transcode, so keep the server on a trusted LAN, behind a VPN, or behind an authenticated reverse proxy. The shipped `docker-compose.yml` publishes port 8080 on `127.0.0.1` only; set `LUNATV_BIND_ADDRESS` to a trusted interface (normally the host's LAN IP) to serve the LAN and Roku clients, and never forward the port to the internet. Set `AUTH_PUBLIC_LIVE=0` to require a login or bearer token for live access too. `/healthz` is public; `/stream/metrics` requires admin access.
 
 ## Built-in login (recommended for browser use)
 

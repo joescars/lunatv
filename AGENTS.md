@@ -3,13 +3,16 @@
 ## Commands
 
 - Install/run locally: `npm ci && HDHOMERUN_HOST=<device-ip> npm start`. Node does not load `.env` itself; pass env vars explicitly.
-- Run the published image (deployment): `docker compose up -d` (pulls `ghcr.io/joescars/lunatv:latest`; `--build` builds nothing there). Run local code in Docker: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`.
+- Run the published image (deployment): `docker compose up -d` (runs the digest-pinned `ghcr.io/joescars/lunatv:sha-<commit>@sha256:…`; `--build` builds nothing there). Re-pin with `scripts/pin-image.sh <commit-sha>`, never back to `:latest`. Compose binds port 8080 to `127.0.0.1` unless `LUNATV_BIND_ADDRESS` is set; `npm run test:deploy` checks both. Run local code in Docker: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`.
+- When changing Compose ports, image tags, or `.env` defaults, check `README.md`, `.env.example`, `docker-compose.dev.yml`, `roku/README.md`, `docs/authentication.md`, and `www/index.html`.
+- Run non-browser test suites: `npm test` (runs `test:server`, `test:auth`, `test:roku`, `test:deploy`, and `test:streams`).
 - Browser/accessibility checks: `npm run test:ui` after `npx playwright install chromium`, or `CHROME_PATH=/usr/bin/google-chrome npm run test:ui`. The suite uses synthetic device data and never tunes a real device. Live playback still needs manual verification with QSV- or NVENC-capable `ffmpeg` (the container provides Jellyfin ffmpeg; Compose maps `/dev/dri`, or reserves the GPU with `-f docker-compose.nvidia.yml`).
 - Rebuild committed Material Web/Roboto assets after dependency or entry changes: `npm run build:ui`. Runtime and Docker do not require a frontend build. There are no lint, typecheck, or formatter scripts.
 - Docker reads `.env`; use LAN IPs for `HDHOMERUN_HOST` and `RECORD_ENGINE_HOST`, never `localhost` or `hdhomerun.local` from inside the container.
 - Trust `docker-compose.yml` over README defaults: Compose currently sets `HW_ACCEL=qsv`, `STREAM_DECODE_MODE=sw` and `WEBVTT_SIDECAR_MODE=off`.
 - `HW_ACCEL` (vendor: `qsv|nvidia`) and `STREAM_DECODE_MODE` (`sw|hw`, legacy `qsv`=`hw`) are independent (docs/adr/0001). Keep vendor-specific ffmpeg args in `src/hwAccel.js`, not in `stream.js`/`recordingStream.js`. Terms are defined in `GLOSSARY.md`.
 - The Dockerfile configures Jellyfin's repository as `amd64`; native ARM builds fail at `jellyfin-ffmpeg7`. Run the Node app locally for non-playback UI work on ARM rather than changing deployment architecture incidentally.
+- GitHub CLI: if `gh issue view` or `gh pr edit` fails with a deprecated `projectCards` GraphQL error, use `gh issue view <n> --json title,body,labels,state,comments` or `gh api` REST endpoints.
 
 ## Architecture
 
@@ -32,3 +35,4 @@
 - All network I/O belongs in SceneGraph `Task` nodes, never the render thread.
 - Use `roku/deploy.sh` to package/sideload; `roku/.env` supplies `ROKU_IP`, developer password, and packaged server URL, while inline env vars override it. Use `--package-only` to build without uploading.
 - The script places `manifest` at zip root. Bump `roku/manifest` `build_version` before uploading an otherwise identical build; Roku permits only one sideloaded app at a time.
+- The guide is a custom `RowList` of `GuideRow` nodes (not `TimeGrid`); epoch-to-wall-clock conversion lives in `buildGuideContent()`/`formatGuideTime()` in `roku/components/GuideScreen.brs`. Full ffmpeg errors log via `print` (`telnet <roku-ip> 8085`).
