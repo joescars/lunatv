@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "build:ui": "node scripts/build-ui.mjs",
+    "test": "npm run test:server && npm run test:auth && npm run test:roku && npm run test:deploy && npm run test:streams",
     "test:ui": "node tests/ui.mjs",
     "test:server": "node --test tests/server-hardening.cjs",
     "test:streams": "node tests/stream-viewers.cjs",
