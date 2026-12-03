@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file.
 
+## 2026-12-02
+
+### Changed: pinned image and loopback-only port by default (#59)
+
+- **Breaking:** Compose now publishes port 8080 on `127.0.0.1` only. Set
+  `LUNATV_BIND_ADDRESS` in `.env` to the host's LAN IP to restore access from
+  other devices and the Roku app. See README "Network exposure".
+- `docker-compose.yml` runs an immutable image,
+  `ghcr.io/joescars/lunatv:sha-<commit>@sha256:<digest>` (currently the
+  `f7c10a3` build, which includes authentication from #58), and no longer
+  pulls `latest` on every start (`pull_policy: missing`).
+- New `scripts/pin-image.sh <commit-sha>` resolves a reviewed commit's
+  published build to its digest and updates the Compose file.
+- New `npm run test:deploy` checks the rendered Compose config and the pin
+  script, using a stub `docker`; no registry is contacted.
+
 ## 2026-11-23
 
 ### Added: NVIDIA hardware encoding/decoding (`HW_ACCEL`)

@@ -11,7 +11,8 @@
     "test:server": "node --test tests/server-hardening.cjs",
     "test:streams": "node tests/stream-viewers.cjs",
     "test:auth": "node --test tests/auth.cjs",
-    "test:roku": "node --test tests/roku-static.cjs"
+    "test:roku": "node --test tests/roku-static.cjs",
+    "test:deploy": "node --test tests/deployment.cjs"
   },
   "dependencies": {
     "compression": "^1.8.1",
