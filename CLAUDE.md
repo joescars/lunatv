@@ -13,7 +13,7 @@ A mobile-responsive web UI for an HDHomeRun network tuner — a friendlier alter
 ```bash
 npm install              # install dependencies
 npm start                # run locally (node server.js)
-docker compose up -d           # run the published image (pull only)
+docker compose up -d           # run the digest-pinned published image on 127.0.0.1:8080 (LUNATV_BIND_ADDRESS for LAN)
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build   # build and run local code
 ```
 

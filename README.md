@@ -52,7 +52,7 @@ Compose publishes port 8080 on **loopback only** (`127.0.0.1`) by default, so on
 LUNATV_BIND_ADDRESS=192.168.1.100
 ```
 
-`LUNATV_BIND_ADDRESS=0.0.0.0` publishes on every host interface; only use it when a host firewall restricts the port to your LAN. Do not forward the port to the internet. For remote access, use a VPN or an authenticated reverse proxy and keep the app port bound to loopback. See [Authentication](docs/authentication.md) for the exposure model.
+Use a DHCP-reserved or static IP: if the address disappears, Docker cannot publish the port and the container fails to start. `LUNATV_BIND_ADDRESS=0.0.0.0` publishes on every host interface. Docker-published ports bypass host firewalls such as ufw and firewalld, so only use `0.0.0.0` behind a network firewall or `DOCKER-USER` iptables rules that restrict the port to your LAN. Do not forward the port to the internet. For remote access, use a VPN or an authenticated reverse proxy and keep the app port bound to loopback. See [Authentication](docs/authentication.md) for the exposure model.
 
 ### Published image updates
 

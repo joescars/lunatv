@@ -113,6 +113,8 @@ ROKU_DEV_PASSWORD=your-developer-mode-password
 HDHOMERUN_WEB_URL=http://192.168.1.100:8080
 ```
 
+(The server must be published on that LAN IP; see step 2.)
+
 Or pass them inline:
 
 ```bash

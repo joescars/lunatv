@@ -22,7 +22,7 @@ const skipCompose = hasCompose() ? false : 'docker compose is not installed';
 
 // Render docker-compose.yml with only the given variables, ignoring the
 // developer's own .env and shell environment.
-function renderService(vars = {}, files = ['docker-compose.yml']) {
+function renderService(vars = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lunatv-compose-'));
   const envFile = path.join(tmp, 'empty.env');
   fs.writeFileSync(envFile, '');
@@ -31,7 +31,7 @@ function renderService(vars = {}, files = ['docker-compose.yml']) {
   try {
     const out = execFileSync(
       'docker',
-      ['compose', '--env-file', envFile, ...files.flatMap((f) => ['-f', path.join(root, f)]), 'config', '--format', 'json'],
+      ['compose', '--env-file', envFile, '-f', path.join(root, 'docker-compose.yml'), 'config', '--format', 'json'],
       { cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     );
     return JSON.parse(out).services['hdhomerun-web'];
@@ -82,24 +82,26 @@ function runPin(args, digestOutput = NEW_DIGEST) {
   let status = 0;
   let stderr = '';
   try {
-    execFileSync('bash', [pinScript, ...args, compose], {
-      env: { PATH: `${tmp}:${process.env.PATH}` },
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-  } catch (err) {
-    status = err.status;
-    stderr = err.stderr;
+    try {
+      execFileSync('bash', [pinScript, ...args, compose], {
+        env: { PATH: `${tmp}:${process.env.PATH}` },
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    } catch (err) {
+      status = err.status;
+      stderr = err.stderr;
+    }
+    return {
+      status,
+      stderr,
+      before,
+      after: fs.readFileSync(compose, 'utf8'),
+      dockerCalls: fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '',
+    };
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
-  const result = {
-    status,
-    stderr,
-    before,
-    after: fs.readFileSync(compose, 'utf8'),
-    dockerCalls: fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '',
-  };
-  fs.rmSync(tmp, { recursive: true, force: true });
-  return result;
 }
 
 test('pin-image.sh pins Compose to the digest of a commit build', () => {
@@ -113,7 +115,7 @@ test('pin-image.sh pins Compose to the digest of a commit build', () => {
 test('pin-image.sh refuses a mutable ref or unresolvable digest and leaves Compose untouched', () => {
   for (const [args, digest, why] of [
     [['latest'], NEW_DIGEST, 'tag instead of commit'],
-    [['f7c10a3'], NEW_DIGEST, 'short commit'],
+    [['abc1234'], NEW_DIGEST, 'short commit'],
     [[NEW_COMMIT], 'ERROR: not found', 'registry miss'],
   ]) {
     const { status, before, after } = runPin(args, digest);
