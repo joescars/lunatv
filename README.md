@@ -8,6 +8,7 @@ A self-hosted web and Roku client for watching live TV from an [HDHomeRun](https
 - **Live playback** in an overlay. The server converts HDHomeRun MPEG-2/AC-3 to H.264/AAC HLS for browsers, using Intel QSV (default) or NVIDIA NVENC hardware encoding. Browser playback includes captions, hls.js recovery, native-HLS error handling, and bfcache recovery.
 - **DVR recordings** (`/recordings`) through an optional [HDHomeRun RECORD](https://info.hdhomerun.com/info/dvr) engine. Recordings are seekable HLS streams and clean up automatically after playback.
 - **Admin tools** for device information, channel lineup/favorites/hidden channels, channel scans, and tuner status.
+- **Authentication** with built-in session login, optional trusted-proxy auth, and scoped Roku/API bearer tokens protecting admin, DVR, and mutation routes (see [`docs/authentication.md`](docs/authentication.md)).
 - **Roku client** in [`roku/`](roku/) with live TV, guide previews, H.264/HEVC/Direct modes, captions, diagnostics, recordings, and optional DVR scheduling.
 - Responsive Material 3 UI with light/dark themes. Browser dependencies are vendored locally for offline operation.
 
@@ -131,21 +132,19 @@ Recording playlists retain segments for seeking. Temporary files are removed on 
 
 State-changing requests from another site receive 403. Reverse proxies must preserve the original `Host` or set `X-Forwarded-Host`.
 
-## UI checks
+## Tests and UI checks
 
-The browser suite uses synthetic device data and never tunes a real device:
+Run all non-browser regression suites (`test:server`, `test:auth`, `test:roku`, `test:deploy`, and `test:streams`):
+
+```bash
+npm test
+```
+
+The browser/accessibility suite uses synthetic device data and never tunes a real device:
 
 ```bash
 npx playwright install chromium
 CHROME_PATH=/usr/bin/google-chrome npm run test:ui
-```
-
-Additional regression suites:
-
-```bash
-npm run test:server
-npm run test:streams
-node --test tests/roku-static.cjs
 ```
 
 After changing frontend dependencies or `frontend/material.js`, rebuild checked-in assets:
@@ -158,10 +157,11 @@ npm run build:ui
 
 ```text
 server.js              Express entrypoint
-src/                   HDHomeRun, guide, stream, recording, and route code
+src/                   HDHomeRun, guide, stream, recording, auth, and route code
 views/                 Server-rendered EJS templates
 public/                CSS, JavaScript, and vendored browser assets
 roku/                  BrightScript/SceneGraph client
+scripts/               Auth setup, image digest pinning, and UI asset build scripts
 Dockerfile             Published amd64 image
 ```
 
