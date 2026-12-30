@@ -9,6 +9,6 @@ services:
   hdhomerun-web:
     build: .
     # Tag the local build separately so it never overwrites or masquerades as
-    # the published ghcr.io/joescars/lunatv:latest image.
+    # the digest-pinned published ghcr.io/joescars/lunatv image.
     image: lunatv:dev
     pull_policy: build

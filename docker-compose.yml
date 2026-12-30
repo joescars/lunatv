@@ -1,11 +1,15 @@
 services:
   hdhomerun-web:
-    image: ghcr.io/joescars/lunatv:latest
-    pull_policy: always
+    # Immutable, reviewed image: the build of the commit in the tag, pinned by
+    # digest. Update with scripts/pin-image.sh <commit-sha> (see README).
+    image: ghcr.io/joescars/lunatv:sha-f7c10a3e7c3e9c92c379737a2ab9d07277c4f61c@sha256:9bd31f97b53757f9dd13150af4e95809dffb66e8fbfdef9821550b5098010e13
+    pull_policy: missing
     container_name: hdhomerun-web
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      # Loopback only by default. Set LUNATV_BIND_ADDRESS in .env to a trusted
+      # interface (e.g. the host's LAN IP) for Roku/LAN access; see README.
+      - "${LUNATV_BIND_ADDRESS:-127.0.0.1}:8080:8080"
     environment:
       - HDHOMERUN_HOST=${HDHOMERUN_HOST}
       - HDHOMERUN_PORT=${HDHOMERUN_PORT:-80}
